@@ -25,3 +25,22 @@
 .project-gantt-view .pp-scope .pp-toolbar button:hover { background: var(--background-modifier-hover, #eaedf5); }
 .project-gantt-view .pp-scope .pp-raw,
 .project-gantt-view .pp-scope .pp-stage-list li { background: var(--background-secondary); color: var(--text-normal); }
+
+/* SVAR portals tooltips outside .pp-scope. Target only our task content. */
+.wx-tooltip:has(.pp-tip) {
+  box-sizing: border-box;
+  max-width: min(560px, calc(100vw - 32px));
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wx-tooltip .pp-tip {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wx-tooltip .pp-tip-title { font-weight: 600; margin-bottom: 2px; }
+.wx-tooltip .pp-tip-meta { margin-bottom: 4px; }

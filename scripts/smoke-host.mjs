@@ -54,6 +54,38 @@ try {
     return window.start();
   });await sleep(500);
   check("built CommonJS plugin mounts two document views",await run(()=>document.querySelectorAll('.pp-scope').length===2));
+  // The tooltip is portaled outside .pp-scope; exercise its actual hover renderer.
+  const tooltipTitle = 'Long task description '.repeat(30) + 'https://example.com/' + 'x'.repeat(300);
+  await run((title)=>{
+    // SVAR's resolver reads the task text from the API; update the source instead.
+    host.texts.set('beta.md',host.texts.get('beta.md').replace('Beta task',title));
+    host.app.vault.emit('modify',host.files.get('beta.md'));
+  },tooltipTitle);
+  await sleep(250);
+  for (const viewportWidth of [1800, 480]) {
+    await send('Emulation.setDeviceMetricsOverride',{width:viewportWidth,height:900,deviceScaleFactor:1,mobile:false});
+    await run(()=>{
+      const bar=document.querySelectorAll('.pp-scope')[1].querySelector('.wx-bar[data-id=":a"]');
+      bar.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,clientX:innerWidth-18,clientY:200}));
+    });
+    await sleep(450);
+    const tip=await run(()=>{
+      const content=document.querySelector('.wx-tooltip .pp-tip');
+      if(!content)return null;
+      const rect=content.closest('.wx-tooltip').getBoundingClientRect();
+      const title=content.querySelector('.pp-tip-title');
+      return {left:rect.left,right:rect.right,width:rect.width,height:title.offsetHeight,lineHeight:parseFloat(getComputedStyle(title).lineHeight),overflow:content.scrollWidth>content.clientWidth};
+    });
+    check(`long tooltip wraps inside viewport ${viewportWidth}`,!!tip && tip.left>=0 && tip.right<=viewportWidth && tip.width<=Math.min(560,viewportWidth-32)+1 && tip.height>tip.lineHeight*2 && !tip.overflow,JSON.stringify(tip));
+    await run(()=>document.querySelector('.wx-tooltip-area').dispatchEvent(new MouseEvent('mouseleave')));
+    await sleep(350);
+  }
+  await send('Emulation.clearDeviceMetricsOverride');
+  await run((title)=>{
+    host.texts.set('beta.md',host.texts.get('beta.md').replace(title,'Beta task'));
+    host.app.vault.emit('modify',host.files.get('beta.md'));
+  },tooltipTitle);
+  await sleep(250);
   check("plugin has no file dialogs, recent projects or HTML export",await run(()=>!document.querySelector('.pp-recent,.pp-export')&&![...document.querySelectorAll('.pp-toolbar button')].some(b=>b.textContent.includes('Открыть'))));
   const colors=await run(()=>[...document.querySelectorAll('.pp-scope')].map(root=>getComputedStyle(root.querySelector('.wx-bar[data-id=":a"]')).backgroundColor));
   check("per-project colors stay isolated with identical task IDs",colors[0]==='rgb(255, 0, 0)'&&colors[1]==='rgb(0, 0, 255)',JSON.stringify(colors));
